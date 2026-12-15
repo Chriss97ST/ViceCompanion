@@ -8,6 +8,9 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
+
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 
 TEMP = tempfile.TemporaryDirectory()
@@ -24,6 +27,7 @@ class CompanionTests(unittest.TestCase):
             db = module.db()
             db.execute("DELETE FROM entries")
             db.execute("DELETE FROM users WHERE is_admin = 0")
+            db.execute("DELETE FROM auth_attempts")
             db.commit()
         self.client = app.test_client()
 
@@ -203,6 +207,52 @@ class CompanionTests(unittest.TestCase):
         self.assertEqual(response.status_code, 413)
         self.assertEqual(response.get_json()["error"], "too_large")
         self.assertEqual(response.headers["Access-Control-Allow-Origin"], "https://player.github.io")
+
+    def test_api_auth_rate_limit_is_per_client_and_expires(self):
+        os.environ["GTA_PAGES_ORIGIN"] = "https://player.github.io"
+        self.addCleanup(os.environ.pop, "GTA_PAGES_ORIGIN", None)
+        origin = {"Origin": "https://player.github.io"}
+        invalid = {"username": "CSx", "password": "wrong"}
+        with patch("api.time.time", return_value=1000):
+            for _ in range(10):
+                response = self.client.post("/api/login", json=invalid, headers=origin)
+                self.assertEqual(response.status_code, 401)
+            limited = self.client.post("/api/register", json=invalid, headers=origin)
+            self.assertEqual(limited.status_code, 429)
+            self.assertEqual(limited.get_json()["error"], "rate_limited")
+            self.assertEqual(limited.headers["Retry-After"], "60")
+            self.assertEqual(limited.headers["Access-Control-Allow-Origin"], origin["Origin"])
+            other_client = app.test_client()
+            other_client.environ_base["REMOTE_ADDR"] = "192.0.2.2"
+            self.assertEqual(other_client.post("/api/login", json=invalid, headers=origin).status_code, 401)
+        with patch("api.time.time", return_value=1060):
+            self.assertEqual(self.client.post("/api/login", json=invalid, headers=origin).status_code, 401)
+
+    def test_existing_database_is_upgraded_without_losing_entries(self):
+        with app.app_context():
+            connection = module.db()
+            connection.execute(
+                "INSERT INTO entries (title, category, location, description) VALUES (?, ?, ?, ?)",
+                ("Existing", "waffe", "Place", "Existing description"),
+            )
+            connection.execute("DROP TABLE auth_attempts")
+            connection.commit()
+            module.init_db()
+            self.assertEqual(connection.execute("SELECT title FROM entries").fetchone()[0], "Existing")
+            self.assertEqual(connection.execute("SELECT COUNT(*) FROM auth_attempts").fetchone()[0], 0)
+
+    def test_proxy_client_ip_with_trusted_caddy(self):
+        original = app.wsgi_app
+        self.addCleanup(setattr, app, "wsgi_app", original)
+        app.wsgi_app = ProxyFix(original, x_for=1)
+        invalid = {"username": "CSx", "password": "wrong"}
+        for _ in range(10):
+            self.assertEqual(self.client.post("/api/login", json=invalid,
+                                             headers={"X-Forwarded-For": "192.0.2.1"}).status_code, 401)
+        self.assertEqual(self.client.post("/api/login", json=invalid,
+                                         headers={"X-Forwarded-For": "192.0.2.1"}).status_code, 429)
+        self.assertEqual(self.client.post("/api/login", json=invalid,
+                                         headers={"X-Forwarded-For": "192.0.2.2"}).status_code, 401)
 
     def test_anonymous_author_and_admin_edit(self):
         self.register()

@@ -1,23 +1,33 @@
 # Vice Companion
 
-Inoffizieller GTA-VI-Begleiter. Das statische deutsch/englische Frontend mit Guide und Community läuft auf GitHub Pages; die Flask-API mit Konten, moderierten Funden und SQLite läuft separat auf Debian. Inhalte von Nutzern werden nicht automatisch übersetzt. Die bisherige serverseitige Oberfläche bleibt zusätzlich zur Kompatibilität verfügbar.
+Inoffizieller GTA-VI-Begleiter. Das statische deutsch/englische Frontend mit Guide und Community läuft auf GitHub Pages; die Flask-API mit Konten, moderierten Funden und SQLite läuft separat auf Debian. Inhalte von Nutzern werden nicht automatisch übersetzt. Die bisherige serverseitige Oberfläche bleibt lokal zur Kompatibilität verfügbar.
 
 Der Guide kennzeichnet seine Quellen und unterscheidet Trainingsfortschritt von kurzzeitigen Boni. Es gibt keine belastbar belegte allgemeingültige schnellste Route zum Maximum; Updates können Angaben ändern. Der Spoilerschutz wird im Frontend für Guide und Community gemeinsam gespeichert. Community-Daten sind nicht offline verfügbar.
 
 ## Voraussetzungen
 
-- Ein Debian-Server mit öffentlicher IP, Python 3.10+, Domain und geöffneten Ports 80 und 443.
+- Der bestehende Debian-Server mit Python 3.10+ und Caddy für `bemtools.de`. Die vorhandenen Dienste auf Port 8020 und 8021 bleiben unverändert.
 - Ein GitHub-Repository mit aktivierbarem GitHub Pages und GitHub Actions. Bei privaten Repositories gelten die jeweiligen GitHub-Planbeschränkungen.
-- Ein DNS-`A`-Eintrag (ggf. zusätzlich `AAAA`) für z. B. `community.example.com`, der auf den Server zeigt. Die Domain muss vor der Zertifikatsausstellung erreichbar sein.
-- Shell-Zugang mit administrativen Rechten. Ersetze in den folgenden Schritten Repository-URL und Domain durch deine eigenen Werte.
+- Ein freier lokaler Port 8022 und ein noch nicht anderweitig verwendeter Caddy-Pfad `/vice-companion/api/`. Diese Annahmen vor der Einrichtung prüfen.
+- Shell-Zugang mit administrativen Rechten. Es wird angenommen, dass Caddy direkt aus dem Internet erreichbar ist und TLS für `bemtools.de` bereits funktioniert. Steht ein CDN oder weiterer Proxy davor, siehe Hinweis unten.
 
 ## 1. Backend auf Debian einrichten
 
-1. System vorbereiten und Anwendung auschecken:
+1. Bestehende Belegung und Caddy-Konfiguration prüfen. Nichts an den Diensten auf 8020/8021 ändern:
+
+   ```sh
+   sudo ss -ltnp
+   sudo systemctl status caddy --no-pager
+   sudo systemctl cat caddy
+   ```
+
+   Ist 8022 bereits belegt, einen anderen freien lokalen Port wählen und **sowohl** in `deploy/vice-companion.service` als auch in der späteren Caddy-Route ersetzen. Prüfe in der tatsächlich verwendeten Caddy-Konfiguration, dass `/vice-companion/api/` nicht bereits genutzt wird.
+
+2. Anwendung auschecken und Abhängigkeiten installieren. Caddy, Nginx und Certbot werden dabei nicht installiert oder ersetzt:
 
    ```sh
    sudo apt update
-   sudo apt install -y git python3 python3-venv nginx certbot python3-certbot-nginx
+   sudo apt install -y git python3 python3-venv
    sudo useradd --system --home /var/lib/vice-companion --shell /usr/sbin/nologin vicecompanion
    sudo git clone https://github.com/Chriss97ST/ViceCompanion.git /opt/vice-companion
    cd /opt/vice-companion
@@ -25,9 +35,9 @@ Der Guide kennzeichnet seine Quellen und unterscheidet Trainingsfortschritt von 
    sudo .venv/bin/pip install -r requirements.txt
    ```
 
-   Bei einem privaten Repository einen geeigneten Git-Zugang einrichten; Zugangsdaten nicht in die Repository-URL schreiben.
+   Falls Benutzer oder Verzeichnis bereits existieren, nicht erneut anlegen bzw. klonen: vorhandene Installation prüfen und aktualisieren. Bei einem privaten Repository einen geeigneten Git-Zugang einrichten; Zugangsdaten nicht in die Repository-URL schreiben.
 
-2. Initiales Admin-Passwort **privat** festlegen:
+3. Initiales Admin-Passwort **privat** festlegen:
 
    ```sh
    sudo touch /etc/vice-companion.env
@@ -39,42 +49,58 @@ Der Guide kennzeichnet seine Quellen und unterscheidet Trainingsfortschritt von 
 
    ```text
    GTA_ADMIN_PASSWORD=ZUFALLSPASSWORT_HIER_EINTRAGEN
-   GTA_PAGES_ORIGIN=https://DEIN-GITHUB-NAME.github.io
+   GTA_PAGES_ORIGIN=https://chriss97st.github.io
    ```
 
-   Das initiale Admin-Passwort zufällig und lang wählen (mindestens 12 Zeichen; für die systemd-Umgebungsdatei einfache Buchstaben/Ziffern verwenden). Bei `GTA_PAGES_ORIGIN` nur den **Origin** der späteren Pages-URL ohne Repository-Pfad oder abschließenden Schrägstrich eintragen; bei eigener Pages-Domain diese verwenden. Nicht in Git einchecken oder in die Shell-Historie schreiben. Der initiale Admin heißt `CSx`; anschließend unter **Mein Konto** Benutzername und Passwort ändern. Nach einer Änderung der Umgebungsdatei den Dienst neu starten.
+   Das initiale Admin-Passwort zufällig und lang wählen (mindestens 12 Zeichen; für die systemd-Umgebungsdatei einfache Buchstaben/Ziffern verwenden). `GTA_PAGES_ORIGIN` muss genau dem **Origin** der tatsächlichen Pages-URL entsprechen, ohne Repository-Pfad oder abschließenden Schrägstrich; bei eigener Pages-Domain diese verwenden. Das Passwort nicht in Git einchecken oder in die Shell-Historie schreiben. Der initiale Admin heißt `CSx`; anschließend unter **Mein Konto** Benutzername und Passwort ändern. Nach einer Änderung der Umgebungsdatei den Dienst neu starten.
 
-3. Dienst installieren und starten:
+4. Dienst installieren und starten:
 
    ```sh
    sudo cp deploy/vice-companion.service /etc/systemd/system/
    sudo systemctl daemon-reload
-   sudo systemctl enable --now vice-companion
+   sudo systemctl enable vice-companion
+   sudo systemctl restart vice-companion
    sudo systemctl status vice-companion --no-pager
+   curl -i http://127.0.0.1:8022/api/entries
    ```
 
-   Die Datenbank und der automatisch erzeugte Signaturschlüssel liegen in `/var/lib/vice-companion/`. Nach erfolgreichem ersten Start kannst du `GTA_ADMIN_PASSWORD` aus `/etc/vice-companion.env` entfernen; die Datei selbst muss für systemd bestehen bleiben. Bei Problemen: `sudo journalctl -u vice-companion -n 100 --no-pager`. Der Dienst lauscht nur auf `127.0.0.1:8000`.
+   Der `curl`-Aufruf muss JSON mit `entries` liefern. Die Datenbank und der automatisch erzeugte Signaturschlüssel liegen in `/var/lib/vice-companion/`. Nach erfolgreichem ersten Start kannst du `GTA_ADMIN_PASSWORD` aus `/etc/vice-companion.env` entfernen; die Datei selbst muss für systemd bestehen bleiben. Bei Problemen: `sudo journalctl -u vice-companion -n 100 --no-pager`. Der Dienst lauscht nur auf `127.0.0.1:8022`; diesen Port nicht öffentlich freigeben.
 
-4. Nginx konfigurieren: Datei `deploy/nginx.conf` nach `/etc/nginx/conf.d/vice-companion.conf` kopieren und dort `community.example.com` ersetzen. Falls der Server kein IPv6 hat, `listen [::]:80;` entfernen. Falls eine andere Website denselben Hostnamen verwendet, diese Konfiguration entsprechend integrieren. Danach:
+5. In den **bereits vorhandenen** Site-Block für `bemtools.de` in der von Caddy verwendeten Konfiguration den Inhalt von `deploy/caddy-vice-companion.conf` ergänzen. Keinen zweiten Site-Block für dieselbe Domain erstellen und vorhandene Routen nicht entfernen:
+
+   ```caddyfile
+   handle /vice-companion/api/* {
+       uri strip_prefix /vice-companion
+       reverse_proxy 127.0.0.1:8022 {
+           header_up X-Forwarded-For {remote_host}
+       }
+   }
+   ```
+
+   Die Route gilt nur für die API; andere Pfade auf `bemtools.de` und die Backends auf 8020/8021 bleiben in ihrer bestehenden Konfiguration. Bei bestehenden `handle`-Blöcken muss die neue Route auf derselben Ebene wie die Fallback-Route stehen. Bei einem expliziten `route`-Block oder spezielleren Matchern muss sie vor einer passenden unbedingten Fallback-Route stehen. Vorhandene Rewrite- oder Proxy-Regeln auf Konflikte prüfen; die tatsächliche Konfiguration wurde hier nicht eingesehen.
+
+   Falls `/etc/caddy/Caddyfile` die aktive Datei ist, vor dem Neuladen prüfen:
 
    ```sh
-   sudo nginx -t
-   sudo systemctl reload nginx
-   sudo certbot --nginx -d community.example.com --redirect
-   sudo certbot renew --dry-run
+   sudo caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+   sudo systemctl reload caddy
+   curl -i https://bemtools.de/vice-companion/api/entries
    ```
 
-   Certbot richtet HTTPS und die HTTP-Umleitung ein. Rufe `https://community.example.com` auf und prüfe die Erreichbarkeit; Login und Registrierung im Pages-Frontend werden nach Schritt 2 getestet. Nur HTTPS verwenden: Der Dienst setzt für die alte Oberfläche Secure-Cookies, die API verwendet Bearer-Tokens. Nginx begrenzt Anmelde-/Registrierungsversuche pro IP; das ersetzt keinen umfassenden Schutz gegen verteilte Angriffe. Achte auf Updates, Monitoring, Firewall, Datenschutz/Impressum und ein Backup-Konzept, bevor du den Dienst öffentlich betreibst.
+   Nur bei erfolgreicher Validierung neu laden. Verwende sonst den tatsächlichen Konfigurationspfad aus `systemctl cat caddy`. Der letzte Aufruf muss JSON mit `entries` liefern; anschließend auch die bisherigen Websites und Dienste prüfen. Für eine CORS-Prüfung zusätzlich `curl -i -H 'Origin: https://chriss97st.github.io' https://bemtools.de/vice-companion/api/entries` aufrufen: Die Antwort muss `Access-Control-Allow-Origin: https://chriss97st.github.io` enthalten.
+
+   Die API begrenzt Anmeldungen und Registrierungen auf zehn Versuche pro Client-IP und Minute, gemeinsam über beide Gunicorn-Worker. Dafür speichert sie einen mit dem Anwendungsschlüssel erzeugten IP-Hash und den Zeitpunkt in SQLite; abgelaufene Einträge werden beim nächsten Anmelde- oder Registrierungsversuch gelöscht und können bis dahin in Datenbank-Backups enthalten sein. Caddy überschreibt `X-Forwarded-For` mit der direkten Gegenstelle; die API vertraut diesem Header nur in der mitgelieferten, ausschließlich lokal gebundenen systemd-Konfiguration. Steht ein CDN oder weiterer Proxy vor Caddy, ist `{remote_host}` dessen Adresse: In diesem Fall vor Veröffentlichung eine sichere, zur vorhandenen Proxy-Kette passende Client-IP-Konfiguration einrichten, sonst teilen sich Nutzer das Limit. Das Limit ersetzt keinen Schutz gegen verteilte Angriffe. Achte weiterhin auf Updates, Monitoring, Firewall, Datenschutz/Impressum und Backups.
 
 ## 2. Frontend auf GitHub Pages veröffentlichen
 
-1. Im Repository `pages/config.json` bearbeiten und den HTTPS-**Origin** des Backends setzen, z. B.:
+1. In `pages/config.json` ist der öffentliche Backend-Unterpfad bereits eingetragen:
 
    ```json
-   { "backendUrl": "https://community.example.com" }
+   { "backendUrl": "https://bemtools.de/vice-companion" }
    ```
 
-   Keine Zugangsdaten, Pfade oder abschließende Fragmente eintragen. Das ist eine öffentliche Konfiguration, kein Secret. Ohne gültige Adresse zeigt der Guide einen Hinweis statt Community-Links.
+   Das ist eine öffentliche Konfiguration, kein Secret. Bei Änderung des Caddy-Präfixes hier denselben Präfix eintragen. Keine Zugangsdaten, Query-Parameter oder Fragmente verwenden.
 2. Änderungen committen und auf den Branch `main` des eigenen GitHub-Repositories pushen. Für einen anderen Veröffentlichungsbranch `.github/workflows/pages.yml` entsprechend ändern.
 3. Auf GitHub unter **Settings → Pages → Build and deployment → Source** die Option **GitHub Actions** wählen. Unter **Actions → Deploy Pages** den Lauf prüfen; bei Bedarf manuell auslösen. Die tatsächliche URL steht unter Settings → Pages bzw. im Deployment.
 4. Die Pages-URL öffnen, `EN`/`DE`, Spoilerschutz, Registrierung und Community-Funde testen. Die Oberfläche bleibt auf Pages und ruft die API auf der Serverdomain auf; GitHub Pages führt kein Python aus. Ein HTTPS-Zertifikat, ein funktionierender Server und der korrekte `GTA_PAGES_ORIGIN` sind erforderlich.
@@ -95,7 +121,7 @@ Die Pages-Seite einmal online und über HTTPS öffnen. In Chrome/Edge das Instal
 
 Backups regelmäßig außerhalb des Servers verschlüsselt sichern und Wiederherstellungen testen. Der Admin-Download sichert die Datenbank, nicht den Signaturschlüssel. Zur Wiederherstellung Dienst stoppen, das Backup als `/var/lib/vice-companion/companion.sqlite3` ablegen, Eigentümer `vicecompanion:vicecompanion` und restriktive Rechte sicherstellen und den Dienst starten. Alle Änderungen seit dem Backup gehen verloren. Der Schlüssel `secret.key` muss für die Datenwiederherstellung nicht ersetzt werden; sein Verlust meldet bestehende Sitzungen ab.
 
-Für Updates zunächst Backup erstellen, dann in `/opt/vice-companion` den gewünschten geprüften Git-Stand holen, `.venv/bin/pip install -r requirements.txt` ausführen und `sudo systemctl restart vice-companion`. Bei Änderungen an `deploy/` die systemd-/Nginx-Konfiguration erneut installieren bzw. aktualisieren, anschließend `daemon-reload`, `nginx -t` und die betreffenden Dienste neu laden. Pages wird bei einem Push auf `main` separat veröffentlicht.
+Für Updates zunächst Backup erstellen, dann in `/opt/vice-companion` den gewünschten geprüften Git-Stand holen, `.venv/bin/pip install -r requirements.txt` ausführen und `sudo systemctl restart vice-companion`. Bei Änderungen an `deploy/` die systemd-/Caddy-Konfiguration kontrolliert aktualisieren, anschließend `daemon-reload` bzw. `caddy validate` ausführen und nur die betroffenen Dienste neu laden. Pages wird bei einem Push auf `main` separat veröffentlicht.
 
 ## Lokale Entwicklung und Tests
 

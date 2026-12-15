@@ -9,9 +9,10 @@ WorkingDirectory=/opt/vice-companion
 EnvironmentFile=/etc/vice-companion.env
 Environment=GTA_INSTANCE_PATH=/var/lib/vice-companion
 Environment=GTA_SECURE_COOKIES=1
+Environment=GTA_TRUST_PROXY=1
 StateDirectory=vice-companion
 UMask=0077
-ExecStart=/opt/vice-companion/.venv/bin/gunicorn --preload --workers 2 --bind 127.0.0.1:8000 --timeout 60 app:app
+ExecStart=/opt/vice-companion/.venv/bin/gunicorn --preload --workers 2 --bind 127.0.0.1:8022 --timeout 60 app:app
 Restart=on-failure
 NoNewPrivileges=true
 PrivateTmp=true

@@ -30,6 +30,7 @@ const translations = {
     invalid_image: "Ungültiges Bild: nur PNG, JPEG oder WebP bis 4 MB.", too_large: "Anfrage zu groß (maximal 10 MB).",
     confirmation_required: "Bitte zuerst die Spoilerwarnung bestätigen.", request_failed: "Die Anfrage ist fehlgeschlagen.",
     origin_not_allowed: "Diese Frontend-Adresse ist auf dem Server nicht freigegeben.",
+    rate_limited: "Zu viele Anmelde- oder Registrierungsversuche. Bitte warte kurz.",
   },
   en: {
     guide: "Game guide", discover: "Discover", submit: "Share a discovery", account: "My account", admin: "Admin",
@@ -60,6 +61,7 @@ const translations = {
     invalid_image: "Invalid image: PNG, JPEG or WebP up to 4 MB only.", too_large: "Request too large (10 MB maximum).",
     confirmation_required: "Please confirm the spoiler warning first.", request_failed: "The request failed.",
     origin_not_allowed: "This frontend origin is not allowed by the server.",
+    rate_limited: "Too many sign-in or registration attempts. Please wait a moment.",
   },
 };
 
@@ -127,7 +129,7 @@ async function api(path, options = {}) {
   if (!backend) throw new Error("serverMissing");
   const headers = new Headers(options.headers || {});
   if (token) headers.set("Authorization", `Bearer ${token}`);
-  const response = await fetch(new URL(`/api${path}`, backend), { ...options, headers, cache: "no-store" });
+  const response = await fetch(new URL(`api${path}`, backend), { ...options, headers, cache: "no-store" });
   if (!response.ok) {
     let error = "request_failed";
     if ((response.headers.get("content-type") || "").includes("application/json")) {
@@ -361,10 +363,11 @@ attempt(async () => {
   backend = new URL(config.backendUrl);
   const local = ["localhost", "127.0.0.1"].includes(backend.hostname);
   if (!(backend.protocol === "https:" || (local && backend.protocol === "http:")) ||
-      backend.username || backend.password || backend.pathname !== "/" || backend.search || backend.hash) {
+      backend.username || backend.password || backend.search || backend.hash) {
     backend = null;
     throw new Error("serverMissing");
   }
+  if (!backend.pathname.endsWith("/")) backend.pathname += "/";
   if (token) {
     try { user = (await (await api("/me")).json()).user; }
     catch (error) { if (error.message !== "login_required") throw error; }

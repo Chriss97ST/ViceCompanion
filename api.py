@@ -1,7 +1,9 @@
 import hashlib
+import hmac
 import io
 import os
 import sqlite3
+import time
 from functools import wraps
 
 from flask import Blueprint, current_app, g, request, send_file
@@ -24,6 +26,24 @@ def create_api(db, save_images, valid_username, backup):
     def token_for(user):
         return serializer().dumps({"id": user["id"], "password": password_fingerprint(user)})
 
+    def limit_authentication():
+        secret = current_app.secret_key
+        key = secret.encode() if isinstance(secret, str) else secret
+        client = hmac.new(key, (request.remote_addr or "").encode(), hashlib.sha256).hexdigest()
+        now = int(time.time())
+        database = db()
+        database.execute("BEGIN IMMEDIATE")
+        database.execute("DELETE FROM auth_attempts WHERE attempted_at <= ?", (now - 60,))
+        count, oldest = database.execute(
+            "SELECT COUNT(*), MIN(attempted_at) FROM auth_attempts WHERE client_hash = ?", (client,)
+        ).fetchone()
+        if count >= 10:
+            database.commit()
+            return max(1, oldest + 60 - now)
+        database.execute("INSERT INTO auth_attempts (client_hash, attempted_at) VALUES (?, ?)", (client, now))
+        database.commit()
+        return None
+
     @api.before_request
     def authenticate():
         origin = request.headers.get("Origin")
@@ -32,6 +52,10 @@ def create_api(db, save_images, valid_username, backup):
             return {"error": "origin_not_allowed"}, 403
         if request.method == "OPTIONS":
             return "", 204
+        if request.method == "POST" and request.path in {"/api/login", "/api/register"}:
+            retry_after = limit_authentication()
+            if retry_after is not None:
+                return {"error": "rate_limited"}, 429, {"Retry-After": str(retry_after)}
         g.user = None
         authorization = request.headers.get("Authorization", "")
         if authorization.startswith("Bearer "):

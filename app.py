@@ -12,10 +12,13 @@ from flask import (
     session, url_for,
 )
 from werkzeug.security import check_password_hash, generate_password_hash
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 
 BASE = Path(__file__).resolve().parent
 app = Flask(__name__, instance_path=os.environ.get("GTA_INSTANCE_PATH"), instance_relative_config=True)
+if os.environ.get("GTA_TRUST_PROXY") == "1":
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1)
 app.config.update(
     DATABASE=os.environ.get("GTA_DATABASE", str(Path(app.instance_path) / "companion.sqlite3")),
     MAX_CONTENT_LENGTH=10 * 1024 * 1024,
@@ -72,6 +75,11 @@ def init_db():
             id INTEGER PRIMARY KEY, entry_id INTEGER NOT NULL REFERENCES entries(id) ON DELETE CASCADE,
             kind TEXT NOT NULL, mime TEXT NOT NULL, data BLOB NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS auth_attempts (
+            client_hash TEXT NOT NULL, attempted_at INTEGER NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS auth_attempts_time ON auth_attempts(attempted_at);
+        CREATE INDEX IF NOT EXISTS auth_attempts_client ON auth_attempts(client_hash, attempted_at);
     """)
     if not database.execute("SELECT 1 FROM users WHERE is_admin = 1").fetchone():
         password = os.environ.get("GTA_ADMIN_PASSWORD")

@@ -1,4 +1,4 @@
-const CACHE = "vice-companion-v2";
+const CACHE = "vice-companion-v3";
 const ASSETS = ["./", "./index.html", "./community.html", "./community.js", "./style.css", "./app.js", "./config.json", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (event) => {
