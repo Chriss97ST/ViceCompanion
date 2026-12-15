@@ -15,12 +15,13 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 
 BASE = Path(__file__).resolve().parent
-app = Flask(__name__, instance_relative_config=True)
+app = Flask(__name__, instance_path=os.environ.get("GTA_INSTANCE_PATH"), instance_relative_config=True)
 app.config.update(
     DATABASE=os.environ.get("GTA_DATABASE", str(Path(app.instance_path) / "companion.sqlite3")),
     MAX_CONTENT_LENGTH=10 * 1024 * 1024,
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=os.environ.get("GTA_SECURE_COOKIES") == "1",
 )
 Path(app.instance_path).mkdir(parents=True, exist_ok=True)
 secret_path = Path(app.instance_path) / "secret.key"
@@ -85,6 +86,8 @@ def init_db():
 
 @app.before_request
 def load_user_and_check_csrf():
+    if request.path.startswith("/api/"):
+        return
     if request.method == "POST":
         supplied = request.form.get("csrf_token", "")
         if not session.get("csrf_token") or not secrets.compare_digest(session["csrf_token"], supplied):
@@ -447,7 +450,14 @@ def backup():
 
 @app.errorhandler(413)
 def too_large(_error):
+    if request.path.startswith("/api/"):
+        return {"error": "too_large"}, 413
     return render_template("error.html", message="Die Anfrage ist zu groß. Maximal 10 MB insgesamt."), 413
+
+
+from api import create_api
+
+app.register_blueprint(create_api(db, save_images, valid_username, backup))
 
 
 with app.app_context():

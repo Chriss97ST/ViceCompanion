@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111019">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; img-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta name="description" content="Unofficial GTA VI companion">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="stylesheet" href="./style.css">
+  <script src="./app.js" defer></script>
+  <title>Vice Companion</title>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./">VICE<span>.</span> COMPANION</a>
+    <div class="controls">
+      <button id="language" type="button" aria-label="Switch to English">EN</button>
+      <button id="spoiler-toggle" type="button" aria-pressed="true">Spoilerschutz: AN</button>
+    </div>
+  </header>
+  <main>
+    <section class="hero">
+      <p class="eyebrow">UNOFFICIAL · GTA VI</p>
+      <div data-lang="de"><h1>WENIGER SUCHEN.<br><em>MEHR ERLEBEN.</em></h1><p>Dein kompakter Begleiter für Leonida – mit Tipps, Stats und Community-Funden.</p></div>
+      <div data-lang="en" hidden><h1>SEARCH LESS.<br><em>PLAY MORE.</em></h1><p>Your compact guide to Leonida – tips, stats and community discoveries.</p></div>
+      <nav class="actions">
+        <a class="button" href="#guide" data-lang="de">Zum Spielguide ↓</a><a class="button" href="#guide" data-lang="en" hidden>Explore the guide ↓</a>
+        <a class="button secondary" href="./community.html"><span data-lang="de">Community-Funde ↗</span><span data-lang="en" hidden>Community discoveries ↗</span></a>
+      </nav>
+    </section>
+    <section class="content" id="guide">
+      <div data-lang="de">
+        <p class="eyebrow">KOMPAKT &amp; QUELLENBASIERT</p><h2>DEIN <em>SPIELGUIDE.</em></h2>
+        <p>Gameplay-Hinweise können Spoiler enthalten. Community-Einträge und deren Bilder bleiben auf dem Server geschützt.</p>
+      </div>
+      <div data-lang="en" hidden>
+        <p class="eyebrow">CONCISE &amp; SOURCED</p><h2>YOUR <em>GAME GUIDE.</em></h2>
+        <p>Gameplay information may contain spoilers. Community entries and their images remain protected on the server.</p>
+      </div>
+      <div id="warning" class="warning">
+        <div data-lang="de"><h3>⚠ GAMEPLAY-SPOILER</h3><p>Der Guide verrät Spielmechaniken. Möchtest du ihn anzeigen?</p><button class="button" id="reveal-de" type="button">Guide anzeigen</button></div>
+        <div data-lang="en" hidden><h3>⚠ GAMEPLAY SPOILERS</h3><p>This guide reveals game mechanics. Show it?</p><button class="button" id="reveal-en" type="button">Show guide</button></div>
+      </div>
+      <div id="guide-content" hidden>
+        <div data-lang="de">
+          <h2>HEALTH, AUSDAUER &amp; <em>FOKUS.</em></h2>
+          <p>Jason und Lucia trainieren getrennt. Vorübergehende Boni durch Essen und Getränke sind nicht mit dauerhaftem Fortschritt gleichzusetzen.</p>
+          <div class="grid">
+            <article><span>01 / HEALTH</span><h3>Gesundheit &amp; Kraft</h3><p>Gesundheit bestimmt, wie viel Schaden du aushältst. Trainiere Kraft mit Gewichten bis zum abgeschlossenen Training; GameSpot nennt Kreuzheben als kurze Übung. Für einen zusätzlichen dauerhaften Bonus nennt GameSpot die Nebenmission „Circles of Hell“ in Port Gellhorn.</p></article>
+            <article><span>02 / STAMINA</span><h3>Ausdauer &amp; Cardio</h3><p>Ausdauer bestimmt, wie lange du anstrengende Aktivitäten durchhältst. Laufband oder Fahrrad schließen laut GameSpot den Cardio-Ring oft in einer Einheit; halte die Anzeige in der pinken Zone. Die Missionen „Hazardous Materials“ und „The Final Flush“ können dauerhafte Boni geben.</p></article>
+            <article><span>03 / FOCUS</span><h3>Fokus &amp; Konzentration</h3><p>Fokus verlangsamt die Zeit und markiert Schwachstellen. Für schnelles Training empfiehlt Game Rant laut Heist Playbook wiederholte Schießstand-Herausforderungen; ein Bericht nennt mindestens 4 % pro Herausforderung. Alternativen sind Angeln und Billard. „Shirley's Rum“ gibt laut GameSpot einen dauerhaften Bonus; schließe die verpassbare Mission vor „Tourist Trap“ ab.</p></article>
+            <article><span>04 / MAXIMUM</span><h3>Effizient bis Stufe 4</h3><p>Laut Heist Playbook ist Stufe 4 das Maximum. Prüfe für beide Figuren die Fitness-App: Schließe Kraft- und Cardio-Training je Fenster ab und nimm danach einen Proteinshake oder -riegel; Berichte nennen etwa halbierte Erholungszeit. Nimm die andere Figur ins Fitnessstudio mit, damit beide profitieren. Verpasste Trainingsfenster können Kraft und Cardio senken; Fokus bleibt erhalten. Eine global schnellste Route ist nicht nachgewiesen.</p></article>
+          </div>
+          <h2>MEHR <em>TIPPS.</em></h2><div class="grid"><article><span>KAMPF</span><h3>Deckung und Fokus nutzen</h3><p>Wechsle die Zielschulter in Deckung und setze Fokus gezielt ein. Fokus markiert auch Schwachstellen an Fahrzeugen.</p></article><article><span>VORBEREITUNG</span><h3>Waffen einplanen</h3><p>Nicht mitgeführte Waffen befinden sich laut Berichten im persönlichen Fahrzeug. Überprüfe deine Ausrüstung vor Einsätzen.</p></article></div>
+          <p class="notice">Stand: 15.12.2026. Updates können Werte verändern; Quellen können weitere Spoiler enthalten. Quellen: <a href="https://heistplaybook.com/guides/gta-6-stats-health-stamina-focus/">Heist Playbook: Stats</a> · <a href="https://www.gamespot.com/articles/gta-6-permanent-health-stamina-focus-increase-boosts/">GameSpot: dauerhafte Boni</a> · <a href="https://gta6.mgn.gg/combat-and-focus">Combat and Focus</a> · <a href="https://gta6.mgn.gg/activities-and-stats">Activities and Stats</a>.</p>
+        </div>
+        <div data-lang="en" hidden>
+          <h2>HEALTH, STAMINA &amp; <em>FOCUS.</em></h2>
+          <p>Jason and Lucia train separately. Temporary food and drink boosts are not the same as lasting progress.</p>
+          <div class="grid">
+            <article><span>01 / HEALTH</span><h3>Health &amp; strength</h3><p>Health determines how much damage you can take. Lift weights until the workout is complete; GameSpot identifies deadlifts as a short exercise. For an additional permanent boost, GameSpot points to the “Circles of Hell” side mission in Port Gellhorn.</p></article>
+            <article><span>02 / STAMINA</span><h3>Stamina &amp; cardio</h3><p>Stamina determines how long you can sustain strenuous activity. GameSpot reports the treadmill or exercise bike can often close the cardio ring in one session; keep the indicator in the pink zone. “Hazardous Materials” and “The Final Flush” can give permanent boosts.</p></article>
+            <article><span>03 / FOCUS</span><h3>Focus &amp; concentration</h3><p>Focus slows time and highlights weak points. For fast training, Game Rant recommends repeated shooting-range challenges according to Heist Playbook; one report puts gains at at least 4% per challenge. Fishing and pool are alternatives. GameSpot reports a permanent bonus from “Shirley's Rum”, a missable quest to complete before “Tourist Trap”.</p></article>
+            <article><span>04 / MAXIMUM</span><h3>Efficiently reach level 4</h3><p>Heist Playbook reports level 4 as the cap. Check each character's fitness app: complete strength and cardio in each workout window, then use a protein shake or bar; reports suggest roughly half the recovery time. Bring the other character to the gym so both benefit. Missed windows can reduce strength and cardio; Focus stays. No universally fastest route has been proven.</p></article>
+          </div>
+          <h2>MORE <em>TIPS.</em></h2><div class="grid"><article><span>COMBAT</span><h3>Use cover and Focus</h3><p>Swap aiming shoulders in cover and use Focus deliberately. Focus also highlights vehicle weak points.</p></article><article><span>PREPARATION</span><h3>Plan your loadout</h3><p>Reports say weapons not carried are stored in your personal vehicle. Check your equipment before missions.</p></article></div>
+          <p class="notice">Updated 15 December 2026. Updates may change mechanics; sources may contain additional spoilers. Sources: <a href="https://heistplaybook.com/guides/gta-6-stats-health-stamina-focus/">Heist Playbook: stats</a> · <a href="https://www.gamespot.com/articles/gta-6-permanent-health-stamina-focus-increase-boosts/">GameSpot: permanent boosts</a> · <a href="https://gta6.mgn.gg/combat-and-focus">Combat and Focus</a> · <a href="https://gta6.mgn.gg/activities-and-stats">Activities and Stats</a>.</p>
+        </div>
+      </div>
+    </section>
+    <section class="content community">
+      <div data-lang="de"><p class="eyebrow">VON DER COMMUNITY</p><h2>TEILE DEINE <em>FUNDE.</em></h2><p>Entdecke Waffen, Fahrzeuge und NPC-Events oder reiche eigene Funde zur Prüfung ein. Der Community-Bereich benötigt eine Internetverbindung.</p></div>
+      <div data-lang="en" hidden><p class="eyebrow">FROM THE COMMUNITY</p><h2>SHARE YOUR <em>DISCOVERIES.</em></h2><p>Explore weapons, vehicles and NPC events or submit your own discoveries for review. The community area requires an internet connection.</p></div>
+      <a class="button" href="./community.html"><span data-lang="de">Zum Community-Bereich ↗</span><span data-lang="en" hidden>Open community area ↗</span></a>
+    </section>
+  </main>
+  <footer><span>VICE<span class="accent">.</span> COMPANION</span><span data-lang="de">Inoffiziell · Nicht mit Rockstar Games verbunden.</span><span data-lang="en" hidden>Unofficial · Not affiliated with Rockstar Games.</span><a href="https://www.rockstargames.com/VI">Rockstar Games ↗</a></footer>
+</body>
+</html>

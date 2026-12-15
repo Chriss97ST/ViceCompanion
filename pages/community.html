@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111019">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; img-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="stylesheet" href="./style.css">
+  <script src="./community.js" defer></script>
+  <title>Community · Vice Companion</title>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./">VICE<span>.</span> COMPANION</a>
+    <div class="controls"><button id="language" type="button">EN</button><button id="spoiler-toggle" type="button" aria-pressed="true"></button></div>
+  </header>
+  <nav class="community-nav" aria-label="Community">
+    <a href="./" data-i18n="guide"></a>
+    <button type="button" data-view="discover" data-i18n="discover"></button>
+    <button type="button" data-view="submit" data-auth data-i18n="submit"></button>
+    <button type="button" data-view="account" data-auth data-i18n="account"></button>
+    <button type="button" data-view="admin" data-admin data-i18n="admin"></button>
+    <button type="button" data-view="login" data-guest data-i18n="login"></button>
+    <button type="button" data-view="register" data-guest data-i18n="register"></button>
+    <button type="button" id="logout" data-auth data-i18n="logout"></button>
+  </nav>
+  <main class="content">
+    <p id="message" class="notice" role="status" hidden></p>
+    <section id="discover" class="view">
+      <p class="eyebrow">COMMUNITY</p><h1 data-i18n="discover"></h1>
+      <form id="filters" class="form-row">
+        <label><span data-i18n="search"></span><input name="q" maxlength="100"></label>
+        <label><span data-i18n="category"></span><select name="category"><option value="" data-i18n="allCategories"></option><option value="waffe" data-i18n="waffe"></option><option value="fahrzeug" data-i18n="fahrzeug"></option><option value="event" data-i18n="event"></option></select></label>
+        <button class="button" data-i18n="search"></button>
+      </form>
+      <div id="entries" class="grid cards"></div>
+    </section>
+    <section id="detail" class="view" hidden><button type="button" class="text-button" data-view="discover" data-i18n="back"></button><div id="detail-content"></div></section>
+    <section id="login" class="view narrow" hidden>
+      <h1 data-i18n="login"></h1><form id="login-form" class="panel"><label><span data-i18n="username"></span><input name="username" autocomplete="username" required></label><label><span data-i18n="password"></span><input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><button class="button" data-i18n="login"></button></form>
+    </section>
+    <section id="register" class="view narrow" hidden>
+      <h1 data-i18n="register"></h1><p data-i18n="credentialHint"></p><form id="register-form" class="panel"><label><span data-i18n="username"></span><input name="username" autocomplete="username" minlength="3" maxlength="30" required></label><label><span data-i18n="password"></span><input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="256" required></label><button class="button" data-i18n="register"></button></form>
+    </section>
+    <section id="submit" class="view narrow" hidden>
+      <h1 id="entry-form-heading" data-i18n="submit"></h1><p data-i18n="submissionHint"></p>
+      <form id="entry-form" class="panel">
+        <label><span data-i18n="title"></span><input name="title" minlength="3" maxlength="120" required></label>
+        <label><span data-i18n="category"></span><select name="category" required><option value="" data-i18n="select"></option><option value="waffe" data-i18n="waffe"></option><option value="fahrzeug" data-i18n="fahrzeug"></option><option value="event" data-i18n="event"></option></select></label>
+        <label><span data-i18n="location"></span><input name="location" minlength="2" maxlength="160" required></label>
+        <label><span data-i18n="description"></span><textarea name="description" minlength="10" maxlength="5000" rows="6" required></textarea></label>
+        <label><span data-i18n="mapImage"></span><input type="file" name="map" accept="image/png,image/jpeg,image/webp"></label>
+        <label><span data-i18n="itemImage"></span><input type="file" name="item" accept="image/png,image/jpeg,image/webp"></label>
+        <label class="check" data-edit><input type="checkbox" name="remove_map"><span data-i18n="removeMap"></span></label>
+        <label class="check" data-edit><input type="checkbox" name="remove_item"><span data-i18n="removeItem"></span></label>
+        <label class="check"><input type="checkbox" name="spoiler" checked><span data-i18n="spoilerEntry"></span></label>
+        <label class="check" data-new><input type="checkbox" name="show_author"><span data-i18n="showAuthor"></span></label>
+        <button class="button" data-i18n="save"></button>
+      </form>
+    </section>
+    <section id="account" class="view" hidden>
+      <h1 data-i18n="account"></h1><p id="account-name"></p>
+      <div class="grid"><div><h2 data-i18n="myEntries"></h2><div id="my-entries" class="cards"></div></div>
+      <div><h2 data-i18n="settings"></h2><form id="account-form" class="panel"><label><span data-i18n="username"></span><input name="username" minlength="3" maxlength="30" required></label><label><span data-i18n="currentPassword"></span><input name="current_password" type="password" autocomplete="current-password" required></label><label><span data-i18n="newPassword"></span><input name="new_password" type="password" autocomplete="new-password" minlength="12" maxlength="256"></label><button class="button" data-i18n="save"></button></form></div></div>
+    </section>
+    <section id="admin" class="view" hidden>
+      <h1 data-i18n="admin"></h1><button id="backup" class="button" type="button" data-i18n="backup"></button>
+      <h2 data-i18n="allEntries"></h2><div id="admin-entries" class="grid cards"></div>
+      <h2 data-i18n="users"></h2><div id="admin-users" class="cards"></div>
+    </section>
+  </main>
+  <footer><span>VICE<span class="accent">.</span> COMPANION</span><span data-i18n="disclaimer"></span><a href="https://www.rockstargames.com/VI">Rockstar Games ↗</a></footer>
+</body>
+</html>

@@ -3,6 +3,8 @@ import io
 import os
 import re
 import sqlite3
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -100,11 +102,107 @@ class CompanionTests(unittest.TestCase):
 
     def test_guide_protection_and_toggle(self):
         self.assertNotIn("Ausweichrolle".encode(), self.client.get("/spielguide").data)
-        self.assertIn("Ausweichrolle".encode(), self.post("/spielguide/anzeigen", {}).data)
+        guide = self.post("/spielguide/anzeigen", {})
+        self.assertIn("Ausweichrolle".encode(), guide.data)
+        self.assertIn(b"STAMINA / AUSDAUER", guide.data)
+        self.assertIn(b"FOCUS / FOKUS", guide.data)
+        self.assertIn(b"HEALTH / GESUNDHEIT", guide.data)
         self.post("/spoiler", {})
         self.assertIn("Ausweichrolle".encode(), self.client.get("/spielguide").data)
         self.post("/spoiler", {})
         self.assertNotIn("Ausweichrolle".encode(), self.client.get("/spielguide").data)
+
+    def test_secure_cookie_configuration(self):
+        previous = app.config["SESSION_COOKIE_SECURE"]
+        try:
+            app.config["SESSION_COOKIE_SECURE"] = True
+            response = app.test_client().get("/")
+            self.assertIn("Secure", response.headers["Set-Cookie"])
+        finally:
+            app.config["SESSION_COOKIE_SECURE"] = previous
+
+    def test_production_instance_environment(self):
+        instance = Path(TEMP.name) / "production-instance"
+        environment = os.environ.copy()
+        environment.pop("GTA_DATABASE", None)
+        environment.update(GTA_INSTANCE_PATH=str(instance), GTA_SECURE_COOKIES="1")
+        subprocess.run(
+            [sys.executable, "-c",
+             "import app; assert app.app.config['SESSION_COOKIE_SECURE']; "
+             "assert app.app.instance_path == __import__('os').environ['GTA_INSTANCE_PATH']"],
+            env=environment, check=True, capture_output=True, text=True,
+        )
+        self.assertTrue((instance / "companion.sqlite3").is_file())
+        self.assertTrue((instance / "secret.key").is_file())
+
+    def test_api_cors_and_complete_moderation_flow(self):
+        os.environ["GTA_PAGES_ORIGIN"] = "https://player.github.io"
+        self.addCleanup(os.environ.pop, "GTA_PAGES_ORIGIN", None)
+        origin = {"Origin": "https://player.github.io"}
+        preflight = self.client.options("/api/login", headers={
+            **origin, "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "authorization,content-type",
+        })
+        self.assertEqual(preflight.status_code, 204)
+        self.assertEqual(preflight.headers["Access-Control-Allow-Origin"], origin["Origin"])
+        self.assertEqual(self.client.get("/api/entries", headers={"Origin": "https://evil.example"}).status_code, 403)
+        self.assertEqual(self.client.post("/api/register", json={
+            "username": "Player", "password": "test-player-password",
+        }, headers=origin).status_code, 201)
+        login = self.client.post("/api/login", json={
+            "username": "Player", "password": "test-player-password",
+        }, headers=origin).get_json()
+        player = {**origin, "Authorization": "Bearer " + login["token"]}
+        self.assertEqual(self.client.post("/api/entries", data={
+            "title": "Secret car", "category": "fahrzeug", "location": "Secret location",
+            "description": "A secret description.", "spoiler": "on", "show_author": "on",
+            "map": (io.BytesIO(b"\x89PNG\r\n\x1a\nexample"), "map.png"),
+        }, headers=player).status_code, 201)
+        with app.app_context():
+            entry_id = module.db().execute("SELECT id FROM entries").fetchone()[0]
+            image_id = module.db().execute("SELECT id FROM images").fetchone()[0]
+        self.assertEqual(self.client.get(f"/api/entries/{entry_id}", headers=origin).status_code, 404)
+        self.assertEqual(self.client.get("/api/admin/users", headers=player).status_code, 403)
+        admin_login = self.client.post("/api/login", json={
+            "username": "CSx", "password": "test-password-only-123",
+        }, headers=origin).get_json()
+        admin = {**origin, "Authorization": "Bearer " + admin_login["token"]}
+        moderation = f"/api/admin/entries/{entry_id}"
+        self.assertEqual(self.client.post(moderation, json={"action": "approved"}, headers=admin).status_code, 400)
+        self.assertEqual(self.client.post(moderation, json={"action": "approved", "confirmed": True},
+                                          headers=admin).status_code, 200)
+        edit_data = {"title": "Changed secret", "category": "event", "location": "Another place",
+                     "description": "A changed description.", "spoiler": "on"}
+        self.assertEqual(self.client.post(f"{moderation}/edit", data=edit_data, headers=admin).status_code, 400)
+        self.assertEqual(self.client.post(f"{moderation}/edit", data={**edit_data, "confirmed": "1"},
+                                          headers=admin).status_code, 200)
+        hidden = self.client.get(f"/api/entries/{entry_id}", headers=origin).get_json()["entry"]
+        self.assertTrue(hidden["hidden"])
+        self.assertNotIn("title", hidden)
+        self.assertEqual(self.client.get(f"/api/images/{image_id}", headers=origin).status_code, 404)
+        revealed = self.client.get(f"/api/entries/{entry_id}?reveal=1", headers=origin).get_json()["entry"]
+        self.assertEqual(revealed["title"], "Changed secret")
+        self.assertEqual(revealed["username"], "Player")
+        self.assertEqual(self.client.get(f"/api/images/{image_id}?reveal=1", headers=origin).status_code, 200)
+        self.assertEqual(self.client.post("/api/admin/backup", headers=admin).status_code, 200)
+        self.assertEqual(self.client.post("/api/me", json={
+            "username": "Player", "current_password": "test-player-password",
+            "new_password": "new-player-password",
+        }, headers=player).status_code, 200)
+        self.assertEqual(self.client.get("/api/me", headers=player).status_code, 401)
+
+    def test_api_large_request_reports_error_with_cors(self):
+        os.environ["GTA_PAGES_ORIGIN"] = "https://player.github.io"
+        self.addCleanup(os.environ.pop, "GTA_PAGES_ORIGIN", None)
+        previous = app.config["MAX_CONTENT_LENGTH"]
+        self.addCleanup(app.config.__setitem__, "MAX_CONTENT_LENGTH", previous)
+        app.config["MAX_CONTENT_LENGTH"] = 20
+        response = self.client.post("/api/login", data="x" * 50,
+                                    content_type="application/json",
+                                    headers={"Origin": "https://player.github.io"})
+        self.assertEqual(response.status_code, 413)
+        self.assertEqual(response.get_json()["error"], "too_large")
+        self.assertEqual(response.headers["Access-Control-Allow-Origin"], "https://player.github.io")
 
     def test_anonymous_author_and_admin_edit(self):
         self.register()
