@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% from "_cards.html" import cards with context %}
+{% block title %}Entdecken{% endblock %}
+{% block content %}
+<section class="page-intro"><div class="eyebrow pink"><span class="line"></span> DIE COMMUNITY-SAMMLUNG</div><h1>DEINE NÄCHSTE <em>ENTDECKUNG.</em></h1><p>Finde besondere Waffen, Fahrzeuge und Begegnungen – von Spielern für Spieler.</p></section>
+<section class="section listing">
+  <form class="filters" method="get">
+    <label class="search-field"><span>⌕</span><input name="suche" value="{{ query }}" placeholder="Funde oder Orte suchen …" aria-label="Funde suchen"></label>
+    <select name="kategorie" aria-label="Kategorie"><option value="">Alle Kategorien</option>{% for key, label in categories.items() %}<option value="{{ key }}" {{ 'selected' if selected == key }}>{{ label }}</option>{% endfor %}</select>
+    <button class="button button-primary" type="submit">Suchen ↗</button>
+  </form>
+  <div class="results-line"><span>{{ entries|length }} FUND(E)</span><a href="{{ url_for('entries') }}">Filter zurücksetzen ↺</a></div>
+  <div class="cards-grid">{{ cards(entries, is_hidden) }}</div>
+</section>
+{% endblock %}

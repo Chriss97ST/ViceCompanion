@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Fund bearbeiten' if entry is defined else 'Fund teilen' }}{% endblock %}
+{% block content %}
+<section class="form-section form-section-wide"><div class="eyebrow pink"><span class="line"></span> {{ 'ADMINISTRATION' if entry is defined else 'VON DIR FÜR ALLE' }}</div><h1>{{ 'FUND' if entry is defined else 'DEIN FUND.' }} <em>{{ 'BEARBEITEN.' if entry is defined else 'DEINE STORY.' }}</em></h1><p>{{ 'Bearbeite die Angaben dieses Eintrags.' if entry is defined else 'Teile einen besonderen Ort mit der Community. Dein Beitrag wird vor der Veröffentlichung geprüft.' }}</p>
+  <form class="form-panel" method="post" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="form-grid"><label>Titel <span>*</span><input name="title" minlength="3" maxlength="120" value="{{ request.form.get('title', entry['title'] if entry is defined else '') }}" placeholder="Was hast du entdeckt?" required></label>
+    <label>Kategorie <span>*</span><select name="category" required><option value="">Bitte auswählen</option>{% for key, label in categories.items() %}<option value="{{ key }}" {{ 'selected' if request.form.get('category', entry['category'] if entry is defined else '') == key }}>{{ label }}</option>{% endfor %}</select></label></div>
+    <label>Ort / Gebiet <span>*</span><input name="location" minlength="2" maxlength="160" value="{{ request.form.get('location', entry['location'] if entry is defined else '') }}" placeholder="Wo ist der Fund zu finden?" required></label>
+    <label>Beschreibung <span>*</span><textarea name="description" minlength="10" maxlength="5000" rows="6" placeholder="Beschreibe den Fund und wie man ihn findet …" required>{{ request.form.get('description', entry['description'] if entry is defined else '') }}</textarea></label>
+    <div class="form-grid"><label>Kartenbild <small>OPTIONAL · MAX. 4 MB</small><input type="file" name="map" accept="image/png,image/jpeg,image/webp"></label><label>Bild des Fundes <small>OPTIONAL · MAX. 4 MB</small><input type="file" name="item" accept="image/png,image/jpeg,image/webp"></label></div>
+    {% if entry is defined %}<div class="form-grid"><label class="check"><input type="checkbox" name="remove_map"> Kartenbild entfernen</label><label class="check"><input type="checkbox" name="remove_item"> Fundbild entfernen</label></div>{% endif %}
+    <label class="check"><input type="checkbox" name="spoiler" {% if request.method == 'POST' %}{{ 'checked' if request.form.get('spoiler') }}{% elif entry is not defined or entry['spoiler'] %}checked{% endif %}><span><b>Kann Spoiler enthalten</b><small>Der Inhalt wird erst nach Bestätigung sichtbar.</small></span></label>
+    {% if entry is not defined %}<label class="check"><input type="checkbox" name="show_author" {{ 'checked' if request.form.get('show_author') }}><span><b>Meinen Benutzernamen veröffentlichen</b><small>Ohne Zustimmung wird dein Beitrag anonym angezeigt.</small></span></label>{% endif %}
+    <button class="button button-primary" type="submit">{{ 'Änderungen speichern' if entry is defined else 'Fund zur Prüfung einreichen' }} <span>↗</span></button>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d0e17">
+  <title>{% block title %}Dein Guide für Leonida{% endblock %} · Vice Companion</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="topline">
+    <span><span class="live-dot"></span> DEIN INOFFIZIELLER COMPANION</span>
+    <div class="spoiler-control">
+      {% if not spoiler_guard %}<span class="spoiler-small">Spoilerwarnung deaktiviert</span>{% endif %}
+      <form method="post" action="{{ url_for('toggle_spoiler') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button class="spoiler-toggle" type="submit" title="Spoilerschutz umschalten">
+          <span>✦</span> SPOILERSCHUTZ <strong>{{ 'AN' if spoiler_guard else 'AUS' }}</strong>
+        </button>
+      </form>
+    </div>
+  </div>
+  <header class="site-header">
+    <a class="brand" href="{{ url_for('home') }}" aria-label="Vice Companion Startseite">
+      <span class="brand-mark">V<span>.</span></span>
+      <span class="brand-name">VICE <b>COMPANION</b><small>DEIN GUIDE. DEINE REGELN.</small></span>
+    </a>
+    <nav aria-label="Hauptnavigation">
+      <a class="{{ 'active' if request.endpoint == 'home' }}" href="{{ url_for('home') }}">Übersicht</a>
+      <a class="{{ 'active' if request.endpoint == 'guide' }}" href="{{ url_for('guide') }}">Spielguide</a>
+      <a class="{{ 'active' if request.endpoint in ['entries', 'entry_detail'] }}" href="{{ url_for('entries') }}">Entdecken</a>
+      <a class="{{ 'active' if request.endpoint == 'submit' }}" href="{{ url_for('submit') }}">Fund teilen</a>
+      {% if g.user and g.user['is_admin'] %}<a class="{{ 'active' if request.endpoint == 'admin' }}" href="{{ url_for('admin') }}">Admin</a>{% endif %}
+    </nav>
+    <div class="header-account">
+      {% if g.user %}
+        <a class="account-link" href="{{ url_for('account') }}"><span class="avatar">{{ g.user['username'][0]|upper }}</span> <span>{{ g.user['username'] }}</span></a>
+      {% else %}
+        <a href="{{ url_for('login') }}">Anmelden</a><a class="button button-outline button-small" href="{{ url_for('register') }}">Registrieren <span>↗</span></a>
+      {% endif %}
+    </div>
+  </header>
+  <main>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}<div class="flash-wrap" role="status">{% for category, message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer>
+    <a class="footer-brand" href="{{ url_for('home') }}">VICE<span>.</span> <small>COMPANION</small></a>
+    <p>Von Fans, für Fans. Inoffiziell und nicht mit Rockstar Games verbunden.</p>
+    <a href="https://www.rockstargames.com/VI" target="_blank" rel="noopener noreferrer">Offizielle Infos ↗</a>
+  </footer>
+</body>
+</html>

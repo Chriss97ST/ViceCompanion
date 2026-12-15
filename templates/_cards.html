@@ -1,0 +1,20 @@
+{% macro cards(entries, is_hidden, compact=false) %}
+  {% for entry in entries %}
+    {% set hidden = is_hidden(entry) %}
+    <a class="entry-card {{ 'locked' if hidden }}" href="{{ url_for('entry_detail', entry_id=entry['id']) }}">
+      <div class="card-art art-{{ entry['category'] }}">
+        <span class="card-art-icon">{% if hidden %}✳{% elif entry['category'] == 'waffe' %}⌖{% elif entry['category'] == 'fahrzeug' %}↗{% else %}✧{% endif %}</span>
+        <span class="card-type">{{ categories[entry['category']] }}</span>
+        {% if hidden %}<span class="locked-tag">◈ SPOILER</span>{% endif %}
+      </div>
+      <div class="card-body">
+        <div class="card-meta"><span>{{ 'GESCHÜTZTER FUND' if hidden else 'COMMUNITY-FUND' }}</span><span>↗</span></div>
+        <h3>{{ 'Spoiler-geschützter Fund' if hidden else entry['title'] }}</h3>
+        <p>{{ 'Erst nach deiner Bestätigung sichtbar.' if hidden else entry['location'] }}</p>
+        <div class="card-bottom"><span>⌖ {{ 'Ort verborgen' if hidden else entry['location'] }}</span><span>ANSEHEN →</span></div>
+      </div>
+    </a>
+  {% else %}
+    <div class="empty-state"><span>✧</span><h3>Noch nichts zu sehen.</h3><p>Hier erscheinen freigegebene Community-Funde. Mach den Anfang!</p><a class="text-link" href="{{ url_for('submit') }}">Fund einreichen →</a></div>
+  {% endfor %}
+{% endmacro %}

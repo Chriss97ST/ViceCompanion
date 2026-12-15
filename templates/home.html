@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "_cards.html" import cards with context %}
+{% block content %}
+<section class="hero">
+  <div class="hero-copy">
+    <div class="eyebrow"><span class="line"></span> WILLKOMMEN IN DEINEM COMPANION <span class="spark">✳</span></div>
+    <h1>WENIGER SUCHEN.<br><em>MEHR</em> <span>ERLEBEN.</span></h1>
+    <p>Dein unabhängiger Begleiter für GTA VI. Entdecke hilfreiche Tipps und teile besondere Funde mit der Community – ganz in deinem Tempo.</p>
+    <div class="hero-actions"><a class="button button-primary" href="{{ url_for('entries') }}">Funde entdecken <span>↗</span></a><a class="button button-glass" href="{{ url_for('submit') }}"><span>＋</span> Fund teilen</a></div>
+    <div class="hero-foot"><span class="avatar-stack"><i>V</i><i>✦</i><i>✳</i></span><span>GEMEINSAM MEHR ENTDECKEN<br><b>Von der Community, für die Community.</b></span></div>
+  </div>
+  <div class="hero-art" aria-hidden="true">
+    <div class="sun"></div><div class="sun-line one"></div><div class="sun-line two"></div><div class="sun-line three"></div>
+    <div class="palm palm-left">✳</div><div class="palm palm-right">✳</div><div class="horizon"></div>
+    <div class="hero-art-label"><span>DEIN NÄCHSTES</span><strong>ABENTEUER<span>.</span></strong><small>FINDET HIER SEINEN ANFANG</small></div>
+    <div class="vertical-label">EXPLORE AT YOUR OWN PACE &nbsp; / &nbsp; 001</div>
+  </div>
+  <div class="hero-index">01 <span>/ 03</span></div>
+</section>
+<section class="stats-bar">
+  <div><span class="stat-icon">⌖</span><p><strong>{{ count }}</strong><small>FREIGEGEBENE FUNDE</small></p></div>
+  <div><span class="stat-icon">◈</span><p><strong>Du entscheidest</strong><small>SPOILERSCHUTZ INKLUSIVE</small></p></div>
+  <div><span class="stat-icon">✧</span><p><strong>Community</strong><small>GEMEINSAM ENTDECKEN</small></p></div>
+  <div><span class="stat-icon">✓</span><p><strong>Geprüft</strong><small>VOR VERÖFFENTLICHUNG</small></p></div>
+</section>
+<section class="section">
+  <div class="section-heading"><div><div class="eyebrow pink"><span class="line"></span> DEIN SCHNELLSTART</div><h2>ALLES AUF <em>EINEN BLICK.</em></h2><p>Weniger Zeit mit Suchen, mehr Zeit für dein Abenteuer.</p></div><span class="section-number">01 / GUIDE</span></div>
+  <div class="quick-grid">
+    <a href="{{ url_for('entries', kategorie='waffe') }}" class="quick-card"><span class="quick-icon">⌖</span><span class="quick-arrow">↗</span><h3>Waffen</h3><p>Besondere Fundorte entdecken.</p><span class="quick-label">FUNDE ANSEHEN →</span></a>
+    <a href="{{ url_for('entries', kategorie='fahrzeug') }}" class="quick-card"><span class="quick-icon coral">↗</span><span class="quick-arrow">↗</span><h3>Fahrzeuge</h3><p>Interessante Fahrzeuge finden.</p><span class="quick-label">FUNDE ANSEHEN →</span></a>
+    <a href="{{ url_for('entries', kategorie='event') }}" class="quick-card"><span class="quick-icon yellow">✧</span><span class="quick-arrow">↗</span><h3>NPC-Events</h3><p>Begegnungen der Community.</p><span class="quick-label">FUNDE ANSEHEN →</span></a>
+    <a href="{{ url_for('guide') }}" class="quick-card"><span class="quick-icon blue">◫</span><span class="quick-arrow">↗</span><h3>Spieltipps</h3><p>Steuerung und Gameplay kompakt.</p><span class="quick-label">TIPPS ANSEHEN →</span></a>
+  </div>
+</section>
+<section class="section section-latest">
+  <div class="section-heading"><div><div class="eyebrow pink"><span class="line"></span> VON DER COMMUNITY</div><h2>NEUESTE <em>ENTDECKUNGEN.</em></h2><p>Besondere Orte, die einen Umweg wert sein könnten.</p></div><a class="text-link" href="{{ url_for('entries') }}">Alle Funde ansehen <span>↗</span></a></div>
+  <div class="cards-grid">{{ cards(entries, is_hidden) }}</div>
+</section>
+<section class="section tips-section" id="tipps">
+  <div class="section-heading"><div><div class="eyebrow pink"><span class="line"></span> GUT ZU WISSEN</div><h2>DEIN ABENTEUER. <em>DEIN TEMPO.</em></h2></div><span class="section-number">02 / TIPPS</span></div>
+  <div class="tips-grid"><div><span>01</span><h3>Entdecke ohne Druck</h3><p>Nutze Suche und Kategorien, um gezielt nach Waffen, Fahrzeugen oder Begegnungen zu stöbern.</p></div><div><span>02</span><h3>Du hast die Kontrolle</h3><p>Der Spoilerschutz verbirgt markierte Inhalte, bis du sie ausdrücklich freigibst.</p></div><div><span>03</span><h3>Teile deine Funde</h3><p>Reiche einen Ort mit Beschreibung und optionalen Bildern ein. Nach Prüfung wird er veröffentlicht.</p></div></div>
+  <p class="notice">Der <a href="{{ url_for('guide') }}">Spielguide ↗</a> enthält ausgewählte, mit Quellen versehene Gameplay-Tipps. Aktuelle offizielle Informationen findest du bei <a href="https://www.rockstargames.com/VI" target="_blank" rel="noopener noreferrer">Rockstar Games ↗</a>.</p>
+</section>
+<section class="cta"><div><div class="eyebrow"><span class="line"></span> TEILE DEINE ENTDECKUNG</div><h2>ETWAS BESONDERES <em>GEFUNDEN?</em></h2><p>Hilf anderen Spielern und halte deinen Fund für die Community fest.</p></div><a class="button button-primary" href="{{ url_for('submit') }}">Fund einreichen <span>↗</span></a></section>
+{% endblock %}

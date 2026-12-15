@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Spielguide{% endblock %}
+{% block content %}
+<section class="page-intro"><div class="eyebrow pink"><span class="line"></span> KOMPAKT &amp; QUELLENBASIERT</div><h1>DEIN <em>SPIELGUIDE.</em></h1><p>Ausgewählte Steuerungs- und Gameplay-Tipps für einen schnellen Einstieg.</p></section>
+<section class="narrow-section">
+{% if hidden %}
+  <div class="spoiler-warning"><div class="warning-icon">!</div><div class="eyebrow yellow-text">ACHTUNG · GAMEPLAY-SPOILER</div><h1>DIESER GUIDE <em>VERRÄT SPIELMECHANIKEN.</em></h1><p>Die folgenden Tipps beschreiben Steuerung und Funktionen, die du vielleicht selbst entdecken möchtest. Möchtest du sie anzeigen?</p><form method="post" action="{{ url_for('reveal_guide') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="button button-yellow">Ja, Spielguide anzeigen →</button></form><a class="text-link" href="{{ url_for('home') }}">Lieber zurück</a></div>
+{% else %}
+  <div class="eyebrow pink"><span class="line"></span> SCHNELL NACHSCHLAGEN</div><h2>STEUERUNG &amp; <em>ALLTAG.</em></h2>
+  <p class="muted">Auswahl, kein vollständiges Handbuch. Angaben für Standardbelegung auf PS5 / Xbox Series X|S; prüfe bei Änderungen deine Spieleinstellungen. Stand: 15.12.2026.</p>
+  <div class="guide-grid">
+    <article><span>01 / KAMERA</span><h3>Umsehen aus der Ich-Perspektive</h3><p>Beim Betrachten L2 / LT halten und R3 drücken, um die Umgebung näher anzusehen.</p></article>
+    <article><span>02 / KAMPF</span><h3>Schulter wechseln</h3><p>Beim Zielen mit L2 / LT die linke Richtung am Steuerkreuz halten, um die Zielschulter zu wechseln.</p></article>
+    <article><span>03 / KAMPF</span><h3>Ausweichrolle</h3><p>Beim Zielen X auf PlayStation beziehungsweise A auf Xbox drücken.</p></article>
+    <article><span>04 / FAHRZEUG</span><h3>Im Fahrzeug ducken</h3><p>Während der Fahrt Kreis auf PlayStation beziehungsweise B auf Xbox gedrückt halten.</p></article>
+    <article><span>05 / FAHRZEUG</span><h3>Motor laufen lassen</h3><p>Beim Aussteigen Dreieck / Y zweimal drücken. Achtung: Ein laufendes Fahrzeug kann gestohlen werden.</p></article>
+    <article><span>06 / ERKUNDUNG</span><h3>Fahrzeug bewegen</h3><p>Stelle dich an ein Fahrzeug und bewege die Figur dagegen, bis die Schiebeanimation beginnt; halte dann Quadrat / X.</p></article>
+  </div>
+  <p class="notice">Quelle: <a href="https://www.gamespot.com/articles/gta-6-all-the-secret-controls-and-gameplay-features-you-might-have-missed/" target="_blank" rel="noopener noreferrer">GameSpot: Steuerung und Gameplay-Funktionen ↗</a>. Die Quelle kann weitere Spoiler enthalten. Änderungen durch Spielupdates oder individuelle Belegung sind möglich.</p>
+{% endif %}
+</section>
+{% endblock %}

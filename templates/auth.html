@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Registrieren' if mode == 'register' else 'Anmelden' }}{% endblock %}
+{% block content %}
+<section class="form-section"><div class="eyebrow pink"><span class="line"></span> DEIN COMPANION-KONTO</div><h1>{{ 'WERDE TEIL DER' if mode == 'register' else 'SCHÖN, DASS DU' }} <em>{{ 'COMMUNITY.' if mode == 'register' else 'DA BIST.' }}</em></h1><p>{{ 'Erstelle ein Konto, um deine eigenen Funde einzureichen.' if mode == 'register' else 'Melde dich an und mach dort weiter, wo du aufgehört hast.' }}</p>
+  <form class="form-panel" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>Benutzername<input name="username" required minlength="3" maxlength="30" autocomplete="username" placeholder="Dein Benutzername"></label>
+    <label>Passwort<input type="password" name="password" required {% if mode == 'register' %}minlength="12"{% endif %} autocomplete="{{ 'new-password' if mode == 'register' else 'current-password' }}" placeholder="Dein Passwort"></label>
+    {% if mode == 'register' %}<p class="form-hint">3–30 Zeichen für den Namen: Buchstaben, Zahlen, Punkt, Unterstrich oder Bindestrich. Passwort: mindestens 12 Zeichen.</p>{% endif %}
+    <button class="button button-primary wide" type="submit">{{ 'Konto erstellen' if mode == 'register' else 'Anmelden' }} <span>↗</span></button>
+    <p class="form-switch">{% if mode == 'register' %}Schon dabei? <a href="{{ url_for('login') }}">Anmelden →</a>{% else %}Noch kein Konto? <a href="{{ url_for('register') }}">Registrieren →</a>{% endif %}</p>
+  </form>
+</section>
+{% endblock %}

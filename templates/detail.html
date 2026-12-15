@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Geschützter Fund' if hidden else entry['title'] }}{% endblock %}
+{% block content %}
+<section class="narrow-section">
+  <a class="back-link" href="{{ url_for('entries') }}">← Zurück zu den Funden</a>
+  {% if hidden %}
+    <div class="spoiler-warning"><div class="warning-icon">!</div><div class="eyebrow yellow-text">ACHTUNG · MÖGLICHER SPOILER</div><h1>DIESER FUND KÖNNTE <em>ETWAS VERRATEN.</em></h1><p>Dieser Eintrag kann Spielinhalte, Fundorte oder Begegnungen vorwegnehmen. Möchtest du Titel, Beschreibung und Bilder wirklich anzeigen?</p><form method="post" action="{{ url_for('reveal_entry', entry_id=entry['id']) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="button button-yellow" type="submit">Ja, Fund anzeigen →</button></form><a class="text-link" href="{{ url_for('entries') }}">Lieber zurück</a></div>
+  {% else %}
+    <div class="eyebrow pink"><span class="line"></span> {{ categories[entry['category']]|upper }} · COMMUNITY-FUND</div><h1 class="detail-title">{{ entry['title'] }}</h1>
+    <div class="detail-meta"><span>⌖ {{ entry['location'] }}</span>{% if entry['show_author'] and entry['username'] %}<span>✧ Von {{ entry['username'] }}</span>{% endif %}<span>{{ entry['created_at'][:10] }}</span>{% if entry['spoiler'] %}<span class="yellow-text">◈ ENTHÄLT MÖGLICHE SPOILER</span>{% endif %}</div>
+    <article class="detail-content"><h2>ÜBER DIESEN FUND</h2><p class="description">{{ entry['description'] }}</p>
+      {% if images %}<div class="images-grid">{% for image in images %}<figure><img src="{{ url_for('image', image_id=image['id']) }}" alt="{{ 'Kartenbild' if image['kind'] == 'map' else 'Bild des Fundes' }}"><figcaption>{{ 'KARTENBILD' if image['kind'] == 'map' else 'BILD DES FUNDES' }}</figcaption></figure>{% endfor %}</div>{% endif %}
+    </article>
+  {% endif %}
+</section>
+{% endblock %}
