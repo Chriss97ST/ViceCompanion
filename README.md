@@ -2,6 +2,7 @@
 
 Ein inoffizieller, deutschsprachiger GTA-VI-Begleiter mit ausgewählten, quellenbasierten Gameplay-Tipps und Community-Funden für Waffen, Fahrzeuge und NPC-Events. Es sind bewusst keine unbelegten Fundorte vorinstalliert. Offizielle Informationen: [Rockstar Games](https://www.rockstargames.com/VI).
 
+
 ## Lokal starten
 
 Python 3.10 oder neuer wird benötigt:
