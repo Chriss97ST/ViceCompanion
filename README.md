@@ -52,6 +52,7 @@ Der Guide kennzeichnet seine Quellen und unterscheidet Trainingsfortschritt von 
    GTA_PAGES_ORIGIN=https://chriss97st.github.io
    ```
 
+
    Das initiale Admin-Passwort zufällig und lang wählen (mindestens 12 Zeichen; für die systemd-Umgebungsdatei einfache Buchstaben/Ziffern verwenden). `GTA_PAGES_ORIGIN` muss genau dem **Origin** der tatsächlichen Pages-URL entsprechen, ohne Repository-Pfad oder abschließenden Schrägstrich; bei eigener Pages-Domain diese verwenden. Das Passwort nicht in Git einchecken oder in die Shell-Historie schreiben. Der initiale Admin heißt `CSx`; anschließend unter **Mein Konto** Benutzername und Passwort ändern. Nach einer Änderung der Umgebungsdatei den Dienst neu starten.
 
 4. Dienst installieren und starten:
