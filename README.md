@@ -2,7 +2,7 @@
 
 Inoffizieller GTA-VI-Begleiter. Das statische deutsch/englische Frontend mit Guide und Community läuft auf GitHub Pages; die Flask-API mit Konten, moderierten Funden und SQLite läuft separat auf Debian. Inhalte von Nutzern werden nicht automatisch übersetzt. Die bisherige serverseitige Oberfläche bleibt lokal zur Kompatibilität verfügbar.
 
-Der Guide kennzeichnet seine Quellen und unterscheidet Trainingsfortschritt von kurzzeitigen Boni. Es gibt keine belastbar belegte allgemeingültige schnellste Route zum Maximum; Updates können Angaben ändern. Der Spoilerschutz wird im Frontend für Guide und Community gemeinsam gespeichert. Community-Daten sind nicht offline verfügbar.
+Die Community ist die Startseite; beim ersten Besuch ist Englisch voreingestellt. Die Sprachwahl bleibt gespeichert. Der Guide erklärt Stats und Training; Missionsbelohnungen stehen hinter einer Spoilerwarnung. Quellen und Angaben können durch Updates veralten. Der Spoilerschutz wird im Frontend für Guide und Community gemeinsam gespeichert. Community-Daten sind nicht offline verfügbar.
 
 ## Voraussetzungen
 
@@ -113,10 +113,23 @@ Die Pages-Seite einmal online und über HTTPS öffnen. In Chrome/Edge das Instal
 ## Bedienung
 
 - Registrierte Nutzer können unter **Fund teilen** einen Fund mit optional je einem Karten- und Fundbild einreichen (PNG, JPEG oder WebP; je maximal 4 MB, insgesamt maximal 10 MB).
+- Suche und Kategorien filtern die Community; die Seitennavigation zeigt jeweils 12 Einträge. Der Editor bietet eine Vorschau, Zeichenzähler und einen automatisch im jeweiligen Browser gespeicherten Textentwurf. Bilder werden nicht gespeichert und müssen nach dem Wiederherstellen erneut ausgewählt werden. Nach erfolgreicher Einreichung wird der Entwurf gelöscht. Auf gemeinsam genutzten Geräten können andere Personen lokale Entwürfe lesen.
 - Der Admin prüft, veröffentlicht, bearbeitet oder löscht Einträge und kann Prüfhinweise hinterlassen. Nutzer sehen ihre Einreichungen unter **Mein Konto**. Bei Konto-Löschung bleiben zugehörige Einträge anonym erhalten.
 - Der Nutzername wird bei veröffentlichten Einträgen nur mit Zustimmung angezeigt. Administratoren sehen den Ersteller unabhängig davon.
 - Der gelbe Button schaltet den jeweiligen Spoilerschutz um. Markierte Community-Titel, Beschreibungen und Bilder sind sonst verborgen und müssen einzeln bestätigt werden; bei aktivem Schutz durchsucht die Textsuche nur nicht als Spoiler markierte Einträge. Die Einschätzung liegt bei Einreichenden und Administration.
 - Unter **Admin** kann eine konsistente SQLite-Sicherung heruntergeladen werden. Sie enthält Nutzerkonten inklusive Passwort-Hashes, Einträge und Bilder. Die Datei enthält vertrauliche Daten und muss sicher aufbewahrt werden.
+
+### Optionale Admin-Recherche mit lokaler KI
+
+Für den Recherche-Button sind eine Brave Search API und ein **auf dem Backend-Rechner** lokal erreichbarer Ollama-Dienst mit installiertem Modell nötig. Ohne diese Konfiguration bleiben alle anderen Funktionen nutzbar; der Button meldet die fehlende Einrichtung. In der geschützten systemd-Umgebungsdatei ergänzen und den Backend-Dienst neu starten:
+
+```text
+GTA_BRAVE_SEARCH_KEY=DEIN_BRAVE_SEARCH_API_KEY
+GTA_OLLAMA_MODEL=NAME_DES_LOKAL_INSTALLIERTEN_MODELLS
+GTA_OLLAMA_URL=http://127.0.0.1:11434
+```
+
+Den Schlüssel nicht einchecken. Ollama muss unter der konfigurierten Loopback-Adresse erreichbar sein; externe Modellserver werden nicht akzeptiert. Die Websuche übermittelt die Suchbegriffe (ergänzt um „GTA 6“) an Brave und kann Kosten verursachen. Bis zu fünf Suchergebnisse einschließlich Textauszügen werden an das lokale Modell übergeben; es werden keine vollständigen Webseiten heruntergeladen. Modell und Quellen können irren oder manipulative Anweisungen enthalten. Der Admin muss deshalb alle Angaben und Quellen selbst überprüfen, fehlende Felder ergänzen und den Entwurf einreichen. Er wird zunächst wie jeder andere Beitrag als **in Prüfung** gespeichert und erst durch eine separate Freigabe veröffentlicht. Es werden keine Bilder automatisch übernommen.
 
 ## Backup, Wiederherstellung und Updates
 

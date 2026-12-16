@@ -31,6 +31,15 @@ const translations = {
     confirmation_required: "Bitte zuerst die Spoilerwarnung bestätigen.", request_failed: "Die Anfrage ist fehlgeschlagen.",
     origin_not_allowed: "Diese Frontend-Adresse ist auf dem Server nicht freigegeben.",
     rate_limited: "Zu viele Anmelde- oder Registrierungsversuche. Bitte warte kurz.",
+    previous: "← Zurück", next: "Weiter →", results: "Ergebnisse", page: "Seite", preview: "Vorschau umschalten",
+    draftRestored: "Dein lokaler Entwurf wurde wiederhergestellt. Bilder müssen erneut ausgewählt werden.",
+    researchTitle: "Recherche und KI-Entwurf", researchHint: "Sucht im Web und erstellt mit dem lokal konfigurierten Modell einen Entwurf. Quellen und Aussagen müssen geprüft werden; veröffentlicht wird nichts automatisch.",
+    researchQuery: "Suchbegriffe", generate: "Entwurf erstellen",
+    generated: "Entwurf erstellt. Prüfe Quellen und Angaben, ergänze fehlende Felder und reiche ihn zur Prüfung ein.",
+    research_not_configured: "Websuche oder lokales KI-Modell sind auf dem Server nicht eingerichtet.",
+    research_no_sources: "Keine verwendbaren Quellen gefunden. Versuche andere Suchbegriffe.",
+    research_failed: "Recherche oder KI-Erstellung fehlgeschlagen. Serverprotokoll und Konfiguration prüfen.",
+    replaceDraft: "Den bestehenden lokalen Entwurf durch den KI-Entwurf ersetzen?",
   },
   en: {
     guide: "Game guide", discover: "Discover", submit: "Share a discovery", account: "My account", admin: "Admin",
@@ -62,10 +71,19 @@ const translations = {
     confirmation_required: "Please confirm the spoiler warning first.", request_failed: "The request failed.",
     origin_not_allowed: "This frontend origin is not allowed by the server.",
     rate_limited: "Too many sign-in or registration attempts. Please wait a moment.",
+    previous: "← Previous", next: "Next →", results: "results", page: "Page", preview: "Toggle preview",
+    draftRestored: "Your local draft was restored. Select images again.",
+    researchTitle: "Research and AI draft", researchHint: "Search the web and create a draft with the locally configured model. Check sources and claims; nothing is published automatically.",
+    researchQuery: "Search terms", generate: "Create draft",
+    generated: "Draft created. Check sources and claims, complete missing fields, and submit it for review.",
+    research_not_configured: "Web search or the local AI model is not configured on the server.",
+    research_no_sources: "No usable sources found. Try different search terms.",
+    research_failed: "Research or AI generation failed. Check the server logs and configuration.",
+    replaceDraft: "Replace your existing local draft with the AI draft?",
   },
 };
 
-let language = localStorage.getItem("vc-language") === "en" ? "en" : "de";
+let language = localStorage.getItem("vc-language") === "de" ? "de" : "en";
 let guard = localStorage.getItem("vc-spoiler-guard") !== "off";
 let token = localStorage.getItem("vc-token") || "";
 let user = null;
@@ -75,6 +93,10 @@ let selectedId = null;
 let selectedRevealed = false;
 let editingId = null;
 let imageUrls = [];
+let page = 1;
+let total = 0;
+const scopePages = {own: 1, all: 1};
+const pageSize = 12;
 
 const t = (key) => translations[language][key] || translations[language].request_failed;
 const $ = (selector) => document.querySelector(selector);
@@ -93,6 +115,7 @@ function translate() {
   document.documentElement.lang = language;
   document.querySelectorAll("[data-i18n]").forEach((element) => { element.textContent = t(element.dataset.i18n); });
   $("#language").textContent = language === "de" ? "EN" : "DE";
+  $("#language").dataset.targetLanguage = language === "de" ? "en" : "de";
   $("#language").setAttribute("aria-label", language === "de" ? "Switch to English" : "Auf Deutsch wechseln");
   $("#spoiler-toggle").textContent = t(guard ? "guardOn" : "guardOff");
   $("#spoiler-toggle").setAttribute("aria-pressed", String(guard));
@@ -172,6 +195,15 @@ function renderCards(container, entries) {
   entries.forEach((entry) => container.append(card(entry)));
 }
 
+function renderScopePagination(container, scope, result) {
+  container.replaceChildren();
+  const previous = button("previous", async () => { scopePages[scope]--; await refresh(); }, "button secondary");
+  const next = button("next", async () => { scopePages[scope]++; await refresh(); }, "button secondary");
+  previous.disabled = scopePages[scope] <= 1;
+  next.disabled = scopePages[scope] * pageSize >= result.total;
+  container.append(previous, node("span", `${t("page")} ${scopePages[scope]} / ${Math.max(1, Math.ceil(result.total / pageSize))}`), next);
+}
+
 function hideViews(view) {
   currentView = view;
   document.querySelectorAll(".view").forEach((section) => { section.hidden = section.id !== view; });
@@ -187,6 +219,7 @@ async function showView(view) {
   if (view === "submit") {
     editingId = null;
     $("#entry-form").reset();
+    restoreDraft();
   }
   hideViews(view);
   translate();
@@ -196,18 +229,41 @@ async function showView(view) {
 async function refresh() {
   if (currentView === "discover") {
     const params = new URLSearchParams(new FormData($("#filters")));
+    params.set("page", String(page));
     if (!guard) params.set("reveal", "1");
-    renderCards($("#entries"), (await (await api(`/entries?${params}`)).json()).entries);
+    const result = await (await api(`/entries?${params}`)).json();
+    total = result.total;
+    if (page > 1 && (page - 1) * pageSize >= total) {
+      page = Math.max(1, Math.ceil(total / pageSize));
+      return refresh();
+    }
+    renderCards($("#entries"), result.entries);
+    $("#results-summary").textContent = `${total} ${t("results")}`;
+    $("#page-number").textContent = `${t("page")} ${page} / ${Math.max(1, Math.ceil(total / pageSize))}`;
+    $("#previous-page").disabled = page <= 1;
+    $("#next-page").disabled = page * pageSize >= total;
   } else if (currentView === "account") {
     $("#account-name").textContent = user.username;
     $("#account-form").elements.username.value = user.username;
-    const params = new URLSearchParams({scope: "own"});
+    const params = new URLSearchParams({scope: "own", page: String(scopePages.own)});
     if (!guard) params.set("reveal", "1");
-    renderCards($("#my-entries"), (await (await api(`/entries?${params}`)).json()).entries);
+    const result = await (await api(`/entries?${params}`)).json();
+    if (scopePages.own > 1 && (scopePages.own - 1) * pageSize >= result.total) {
+      scopePages.own = Math.max(1, Math.ceil(result.total / pageSize));
+      return refresh();
+    }
+    renderCards($("#my-entries"), result.entries);
+    renderScopePagination($("#own-pagination"), "own", result);
   } else if (currentView === "admin") {
-    const params = new URLSearchParams({scope: "all"});
+    const params = new URLSearchParams({scope: "all", page: String(scopePages.all)});
     if (!guard) params.set("reveal", "1");
-    renderCards($("#admin-entries"), (await (await api(`/entries?${params}`)).json()).entries);
+    const result = await (await api(`/entries?${params}`)).json();
+    if (scopePages.all > 1 && (scopePages.all - 1) * pageSize >= result.total) {
+      scopePages.all = Math.max(1, Math.ceil(result.total / pageSize));
+      return refresh();
+    }
+    renderCards($("#admin-entries"), result.entries);
+    renderScopePagination($("#admin-pagination"), "all", result);
     const users = (await (await api("/admin/users")).json()).users;
     const container = $("#admin-users");
     container.replaceChildren();
@@ -241,7 +297,7 @@ async function showDetail(id, reveal) {
     return;
   }
   content.append(node("p", `${t(entry.category)} · ${t(entry.status)}`), node("h1", entry.title),
-    node("p", entry.location), node("p", entry.description));
+    node("p", entry.location), node("p", entry.description, "entry-description"));
   if (entry.username) content.append(node("p", `${t("author")}: ${entry.username}`));
   if (entry.review_note) content.append(node("p", `${t("note")}: ${entry.review_note}`));
   for (const image of entry.images) {
@@ -276,6 +332,7 @@ async function showDetail(id, reveal) {
       form.reset();
       for (const key of ["title", "category", "location", "description"]) form.elements[key].value = entry[key];
       form.elements.spoiler.checked = !!entry.spoiler;
+      updatePreview();
       translate();
     }));
     content.append(controls);
@@ -294,6 +351,7 @@ $("#language").addEventListener("click", () => {
 });
 $("#spoiler-toggle").addEventListener("click", () => {
   guard = !guard;
+  page = 1;
   selectedRevealed = !guard;
   localStorage.setItem("vc-spoiler-guard", guard ? "on" : "off");
   translate();
@@ -306,7 +364,9 @@ $("#logout").addEventListener("click", () => attempt(async () => {
   await showView("discover");
   message("loggedOut");
 }));
-$("#filters").addEventListener("submit", (event) => { event.preventDefault(); attempt(refresh); });
+$("#filters").addEventListener("submit", (event) => { event.preventDefault(); page = 1; attempt(refresh); });
+$("#previous-page").addEventListener("click", () => { if (page > 1) { page--; attempt(refresh); } });
+$("#next-page").addEventListener("click", () => { if (page * pageSize < total) { page++; attempt(refresh); } });
 $("#login-form").addEventListener("submit", (event) => {
   event.preventDefault();
   attempt(async () => {
@@ -331,9 +391,69 @@ $("#entry-form").addEventListener("submit", (event) => {
     const editing = editingId !== null;
     if (editing) data.set("confirmed", "1");
     await api(editing ? `/admin/entries/${editingId}/edit` : "/entries", {method: "POST", body: data});
+    if (!editing) localStorage.removeItem(`vc-draft-${user.id}`);
     event.target.reset();
     await showView(editing ? "admin" : "account");
     message(editing ? "success" : "submitted");
+  });
+
+  const draftFields = ["title", "category", "location", "description", "spoiler", "show_author"];
+  function updatePreview() {
+    const form = $("#entry-form");
+    $("#description-count").textContent = `${form.elements.description.value.length} / 5000`;
+    const preview = $("#entry-preview");
+    preview.replaceChildren(node("h3", form.elements.title.value), node("p", form.elements.location.value),
+      node("p", form.elements.description.value, "entry-description"));
+  }
+  function saveDraft() {
+    if (!user || editingId !== null) return;
+    const form = $("#entry-form");
+    const draft = {};
+    draftFields.forEach((key) => { draft[key] = form.elements[key].type === "checkbox" ? form.elements[key].checked : form.elements[key].value; });
+    localStorage.setItem(`vc-draft-${user.id}`, JSON.stringify(draft));
+  }
+  function restoreDraft() {
+    const saved = user && localStorage.getItem(`vc-draft-${user.id}`);
+    if (saved) {
+      try {
+        const draft = JSON.parse(saved);
+        draftFields.forEach((key) => {
+          if (typeof draft[key] === "boolean" && $("#entry-form").elements[key].type === "checkbox") $("#entry-form").elements[key].checked = draft[key];
+          else if (typeof draft[key] === "string" && $("#entry-form").elements[key].type !== "checkbox") $("#entry-form").elements[key].value = draft[key];
+        });
+        message("draftRestored");
+      } catch (error) {
+        console.error("Could not restore local draft:", error);
+      }
+    }
+    updatePreview();
+  }
+  $("#entry-form").addEventListener("input", () => { saveDraft(); updatePreview(); });
+  $("#entry-preview").hidden = true;
+  $("#preview-toggle").addEventListener("click", () => { $("#entry-preview").hidden = !$("#entry-preview").hidden; updatePreview(); });
+  $("#research-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    attempt(async () => {
+      if (localStorage.getItem(`vc-draft-${user.id}`) && !confirm(t("replaceDraft"))) return;
+      const submit = event.target.querySelector("button");
+      submit.disabled = true;
+      try {
+        const result = await (await api("/admin/research", jsonOptions({
+          query: event.target.elements.query.value, language,
+        }))).json();
+        await showView("submit");
+        const form = $("#entry-form");
+        for (const key of ["title", "category", "location", "description"]) form.elements[key].value = result.draft[key];
+        const sources = result.sources.map((source) => `- ${source.title.slice(0, 100)}: ${source.url}`).join("\n");
+        form.elements.description.value = `${result.draft.description.slice(0, 2800)}\n\nSources / Quellen:\n${sources}`.slice(0, 5000);
+        form.elements.spoiler.checked = true;
+        saveDraft();
+        updatePreview();
+        message("generated");
+      } finally {
+        submit.disabled = false;
+      }
+    });
   });
 });
 $("#account-form").addEventListener("submit", (event) => {

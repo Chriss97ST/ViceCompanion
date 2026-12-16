@@ -1,5 +1,5 @@
-const CACHE = "vice-companion-v3";
-const ASSETS = ["./", "./index.html", "./community.html", "./community.js", "./style.css", "./app.js", "./config.json", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
+const CACHE = "vice-companion-v4";
+const ASSETS = ["./", "./index.html", "./guide.html", "./community.html", "./community.js", "./style.css", "./app.js", "./config.json", "./manifest.webmanifest", "./flag-de.svg", "./flag-us.svg", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(ASSETS)));
@@ -17,5 +17,5 @@ self.addEventListener("fetch", (event) => {
       await cache.put(event.request, response.clone());
     }
     return response;
-  }).catch(() => caches.match(event.request).then((cached) => cached || (event.request.mode === "navigate" ? caches.match("./index.html") : Response.error()))));
+  }).catch(() => caches.match(event.request).then((cached) => cached || (event.request.mode === "navigate" ? caches.match("./community.html") : Response.error()))));
 });

@@ -2,7 +2,7 @@
   "name": "Vice Companion",
   "short_name": "Vice Companion",
   "description": "Unofficial GTA VI companion",
-  "start_url": "./",
+  "start_url": "./community.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#111019",

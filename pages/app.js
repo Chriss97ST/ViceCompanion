@@ -1,6 +1,6 @@
 "use strict";
 
-let language = localStorage.getItem("vc-language") === "en" ? "en" : "de";
+let language = localStorage.getItem("vc-language") === "de" ? "de" : "en";
 let guard = localStorage.getItem("vc-spoiler-guard") !== "off";
 let revealed = false;
 const languageButton = document.querySelector("#language");
@@ -12,6 +12,7 @@ function render() {
     element.hidden = element.dataset.lang !== language;
   });
   languageButton.textContent = language === "de" ? "EN" : "DE";
+  languageButton.dataset.targetLanguage = language === "de" ? "en" : "de";
   languageButton.setAttribute("aria-label", language === "de" ? "Switch to English" : "Auf Deutsch wechseln");
   spoilerButton.textContent = language === "de"
     ? `Spoilerschutz: ${guard ? "AN" : "AUS"}`

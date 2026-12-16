@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -15,10 +15,10 @@
 <body>
   <header class="topbar">
     <a class="brand" href="./">VICE<span>.</span> COMPANION</a>
-    <div class="controls"><button id="language" type="button">EN</button><button id="spoiler-toggle" type="button" aria-pressed="true"></button></div>
+    <div class="controls"><button id="language" type="button" aria-label="Auf Deutsch wechseln">DE</button><button id="spoiler-toggle" type="button" aria-pressed="true"></button></div>
   </header>
   <nav class="community-nav" aria-label="Community">
-    <a href="./" data-i18n="guide"></a>
+    <a href="./guide.html" data-i18n="guide"></a>
     <button type="button" data-view="discover" data-i18n="discover"></button>
     <button type="button" data-view="submit" data-auth data-i18n="submit"></button>
     <button type="button" data-view="account" data-auth data-i18n="account"></button>
@@ -36,7 +36,9 @@
         <label><span data-i18n="category"></span><select name="category"><option value="" data-i18n="allCategories"></option><option value="waffe" data-i18n="waffe"></option><option value="fahrzeug" data-i18n="fahrzeug"></option><option value="event" data-i18n="event"></option></select></label>
         <button class="button" data-i18n="search"></button>
       </form>
+      <p id="results-summary" role="status"></p>
       <div id="entries" class="grid cards"></div>
+      <div class="pagination"><button id="previous-page" class="button secondary" type="button" data-i18n="previous"></button><span id="page-number"></span><button id="next-page" class="button secondary" type="button" data-i18n="next"></button></div>
     </section>
     <section id="detail" class="view" hidden><button type="button" class="text-button" data-view="discover" data-i18n="back"></button><div id="detail-content"></div></section>
     <section id="login" class="view narrow" hidden>
@@ -52,6 +54,9 @@
         <label><span data-i18n="category"></span><select name="category" required><option value="" data-i18n="select"></option><option value="waffe" data-i18n="waffe"></option><option value="fahrzeug" data-i18n="fahrzeug"></option><option value="event" data-i18n="event"></option></select></label>
         <label><span data-i18n="location"></span><input name="location" minlength="2" maxlength="160" required></label>
         <label><span data-i18n="description"></span><textarea name="description" minlength="10" maxlength="5000" rows="6" required></textarea></label>
+        <p id="description-count" class="field-hint"></p>
+        <button id="preview-toggle" type="button" class="button secondary" data-i18n="preview"></button>
+        <div id="entry-preview" class="preview" hidden></div>
         <label><span data-i18n="mapImage"></span><input type="file" name="map" accept="image/png,image/jpeg,image/webp"></label>
         <label><span data-i18n="itemImage"></span><input type="file" name="item" accept="image/png,image/jpeg,image/webp"></label>
         <label class="check" data-edit><input type="checkbox" name="remove_map"><span data-i18n="removeMap"></span></label>
@@ -63,12 +68,18 @@
     </section>
     <section id="account" class="view" hidden>
       <h1 data-i18n="account"></h1><p id="account-name"></p>
-      <div class="grid"><div><h2 data-i18n="myEntries"></h2><div id="my-entries" class="cards"></div></div>
+      <div class="grid"><div><h2 data-i18n="myEntries"></h2><div id="my-entries" class="cards"></div><div id="own-pagination" class="pagination"></div></div>
       <div><h2 data-i18n="settings"></h2><form id="account-form" class="panel"><label><span data-i18n="username"></span><input name="username" minlength="3" maxlength="30" required></label><label><span data-i18n="currentPassword"></span><input name="current_password" type="password" autocomplete="current-password" required></label><label><span data-i18n="newPassword"></span><input name="new_password" type="password" autocomplete="new-password" minlength="12" maxlength="256"></label><button class="button" data-i18n="save"></button></form></div></div>
     </section>
     <section id="admin" class="view" hidden>
       <h1 data-i18n="admin"></h1><button id="backup" class="button" type="button" data-i18n="backup"></button>
-      <h2 data-i18n="allEntries"></h2><div id="admin-entries" class="grid cards"></div>
+      <h2 data-i18n="researchTitle"></h2>
+      <p data-i18n="researchHint"></p>
+      <form id="research-form" class="panel form-row">
+        <label><span data-i18n="researchQuery"></span><input name="query" minlength="3" maxlength="200" required></label>
+        <button class="button" data-i18n="generate"></button>
+      </form>
+      <h2 data-i18n="allEntries"></h2><div id="admin-entries" class="grid cards"></div><div id="admin-pagination" class="pagination"></div>
       <h2 data-i18n="users"></h2><div id="admin-users" class="cards"></div>
     </section>
   </main>

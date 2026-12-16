@@ -1,5 +1,6 @@
 import importlib
 import io
+import json
 import os
 import re
 import sqlite3
@@ -269,6 +270,58 @@ class CompanionTests(unittest.TestCase):
         detail = self.client.get(f"/eintrag/{entry_id}")
         self.assertIn(b"Neuer Titel", detail.data)
         self.assertNotIn(b"Spieler", detail.data)
+
+    def test_api_pagination_keeps_spoilers_hidden_and_reaches_later_entries(self):
+        with app.app_context():
+            connection = module.db()
+            connection.executemany(
+                "INSERT INTO entries (title, category, location, description, spoiler, status) VALUES (?, 'waffe', 'Place', 'Description here', ?, 'approved')",
+                [(f"Entry {i}", i == 0) for i in range(205)],
+            )
+            connection.commit()
+        first = self.client.get("/api/entries?page=1").get_json()
+        self.assertEqual((first["total"], len(first["entries"]), first["page_size"]), (205, 12, 12))
+        last = self.client.get("/api/entries?page=18").get_json()
+        self.assertEqual(len(last["entries"]), 1)
+        self.assertTrue(last["entries"][0]["hidden"])
+        self.assertNotIn("title", last["entries"][0])
+        self.assertEqual(self.client.get("/api/entries?page=0").status_code, 400)
+        self.assertEqual(self.client.get("/api/entries?page=1&q=Entry%200").get_json()["total"], 0)
+        self.assertEqual(self.client.get("/api/entries?page=1&q=Entry%200&reveal=1").get_json()["total"], 1)
+
+    def test_admin_research_is_review_only_and_uses_configured_services(self):
+        payload = {"query": "hidden vehicle", "language": "en"}
+        self.assertEqual(self.client.post("/api/admin/research", json=payload).status_code, 401)
+        self.client.post("/api/register", json={"username": "Player", "password": "test-player-password"})
+        player_token = self.client.post("/api/login", json={"username": "Player", "password": "test-player-password"}).get_json()["token"]
+        self.assertEqual(self.client.post("/api/admin/research", json=payload,
+                                         headers={"Authorization": "Bearer " + player_token}).status_code, 403)
+        admin_token = self.client.post("/api/login", json={"username": "CSx", "password": "test-password-only-123"}).get_json()["token"]
+        headers = {"Authorization": "Bearer " + admin_token}
+        self.assertEqual(self.client.post("/api/admin/research",
+                                         json={"query": "vehicle", "language": []}, headers=headers).status_code, 400)
+        search = {"web": {"results": [
+            {"title": "Source", "url": "https://example.org/guide", "description": "A vehicle at the harbor."},
+            {"title": "Bad", "url": "http://127.0.0.1/private", "description": "Not a public source."},
+        ]}}
+        draft = {"title": "Harbor vehicle", "category": "fahrzeug", "location": "Harbor", "description": "A vehicle can be found at the harbor."}
+        responses = [io.BytesIO(json.dumps(search).encode()), io.BytesIO(json.dumps({"response": json.dumps(draft)}).encode())]
+        with patch.dict(os.environ, {"GTA_BRAVE_SEARCH_KEY": "test-key", "GTA_OLLAMA_MODEL": "test-model",
+                                     "GTA_OLLAMA_URL": "http://127.0.0.1:11434"}), \
+             patch("api.urllib.request.build_opener") as build:
+            build.return_value.open.side_effect = responses
+            response = self.client.post("/api/admin/research", json=payload, headers=headers)
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.get_json()["draft"], draft)
+            self.assertEqual(len(response.get_json()["sources"]), 1)
+            requests = build.return_value.open.call_args_list
+            self.assertEqual(requests[0].args[0].full_url.split("?")[0], "https://api.search.brave.com/res/v1/web/search")
+            self.assertEqual(requests[1].args[0].full_url, "http://127.0.0.1:11434/api/generate")
+            with app.app_context():
+                self.assertEqual(module.db().execute("SELECT COUNT(*) FROM entries").fetchone()[0], 0)
+        with patch.dict(os.environ, {"GTA_BRAVE_SEARCH_KEY": "key", "GTA_OLLAMA_MODEL": "model",
+                                     "GTA_OLLAMA_URL": "http://example.org"}):
+            self.assertEqual(self.client.post("/api/admin/research", json=payload, headers=headers).status_code, 503)
 
 
 if __name__ == "__main__":
